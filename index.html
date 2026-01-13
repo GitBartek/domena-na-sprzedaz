@@ -125,6 +125,49 @@
         margin-bottom: 18px;
       }
 
+      .top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+
+      @media (max-width: 640px) {
+        .top-row {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 4px;
+        }
+      }
+
+      .lang-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.5);
+      }
+
+      .lang-btn {
+        border: none;
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 0.72rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+        background: transparent;
+        color: var(--text-muted);
+      }
+
+      .lang-btn.is-active {
+        background: rgba(56, 189, 248, 0.18);
+        color: #e5f4ff;
+      }
+
       .domain-pill {
         display: inline-flex;
         align-items: center;
@@ -418,47 +461,46 @@
     <main class="shell">
       <section class="card" aria-labelledby="hero-title">
         <div>
-          <p class="headline">Virtual Branding Spine</p>
-          <h1 id="hero-title">Domena na sprzedaż</h1>
-          <p class="subtitle">Najlepsza domena w internecie – zanim zrobi to ktoś inny.</p>
-
-          <div class="domain-pill">
-            <span>tutaj-twoja-domena.pl</span>
-            <span style="font-size: 0.78rem; color: var(--text-muted)"
-              >premium / zapamiętywalna / gotowa do zakupu</span
-            >
+          <div class="top-row">
+            <p class="headline" id="headline"></p>
+            <div class="lang-switch" aria-label="Language selector">
+              <button
+                type="button"
+                class="lang-btn is-active"
+                data-lang="en"
+              >
+                EN
+              </button>
+              <button type="button" class="lang-btn" data-lang="pl">PL</button>
+            </div>
           </div>
 
-          <ul class="benefits">
-            <li>
-              <span class="dot"></span>
-              <span>idealna pod markę, sklep lub projekt SaaS</span>
-            </li>
-            <li>
-              <span class="dot"></span>
-              <span>czysta historia i silny potencjał SEO</span>
-            </li>
-            <li>
-              <span class="dot"></span>
-              <span>bezpośredni kontakt z właścicielem — bez pośredników</span>
-            </li>
-          </ul>
+          <h1 id="hero-title"></h1>
+          <p class="subtitle" id="subtitle"></p>
+
+          <div class="domain-pill">
+            <span id="domain"></span>
+            <span
+              id="domain-tagline"
+              style="font-size: 0.78rem; color: var(--text-muted)"
+            ></span>
+          </div>
+
+          <ul class="benefits" id="benefits-list"></ul>
 
           <div class="cta-row">
             <a href="#kontakt" class="primary-btn">
               <span class="icon">⬤</span>
-              <span>Zapytaj o cenę</span>
+              <span id="cta-label"></span>
             </a>
           </div>
 
           <div class="contact-block" id="kontakt">
-            <p class="label">Kontakt e‑mail (wersja odporna na boty)</p>
+            <p class="label" id="contact-label"></p>
             <div class="email-row">
-              <div class="email-obfuscated">
-                tu-dodaj<span>&nbsp;[at]&nbsp;</span>email.com
-              </div>
+              <div class="email-obfuscated" id="email-obfuscated"></div>
               <button type="button" class="reveal-btn" id="reveal-email-btn">
-                pokaż klikalny adres
+                <span id="reveal-label"></span>
               </button>
               <a
                 id="email-link"
@@ -487,21 +529,123 @@
     </main>
 
     <script>
-      // Prostsze ukrycie adresu e‑mail przed najprostszymi botami
       (function () {
-        var user = "tu-dodaj";
-        var domain = "email.com";
-        var btn = document.getElementById("reveal-email-btn");
-        var link = document.getElementById("email-link");
+        var emailConfig = {
+          user: "tu-dodaj",
+          domain: "email.com",
+        };
 
-        if (!btn || !link) return;
+        var copy = {
+          en: {
+            headline: "Virtual Branding Spine",
+            title: "Domain for sale",
+            subtitle:
+              "The best domain on the internet – before someone else grabs it.",
+            domain: "your-domain-here.com",
+            domainTagline: "premium / memorable / ready to acquire",
+            benefits: [
+              "perfect for a brand, online store or SaaS project",
+              "clean history and strong SEO potential",
+              "direct contact with the owner — no middlemen",
+            ],
+            ctaLabel: "Request price",
+            contactLabel: "Email (bot‑safe format)",
+            revealLabel: "show clickable address",
+          },
+          pl: {
+            headline: "Virtual Branding Spine",
+            title: "Domena na sprzedaż",
+            subtitle:
+              "Najlepsza domena w internecie – zanim zrobi to ktoś inny.",
+            domain: "tutaj-twoja-domena.pl",
+            domainTagline: "premium / zapamiętywalna / gotowa do zakupu",
+            benefits: [
+              "idealna pod markę, sklep lub projekt SaaS",
+              "czysta historia i silny potencjał SEO",
+              "bezpośredni kontakt z właścicielem — bez pośredników",
+            ],
+            ctaLabel: "Zapytaj o cenę",
+            contactLabel: "Kontakt e‑mail (wersja odporna na boty)",
+            revealLabel: "pokaż klikalny adres",
+          },
+        };
 
-        btn.addEventListener("click", function () {
-          var address = user + "@" + domain;
-          link.textContent = address;
-          link.href = "mailto:" + address;
-          link.style.display = "inline-flex";
-          btn.style.display = "none";
+        var currentLang = "en";
+
+        function applyLanguage(lang) {
+          var data = copy[lang] || copy.en;
+          var headlineEl = document.getElementById("headline");
+          var titleEl = document.getElementById("hero-title");
+          var subtitleEl = document.getElementById("subtitle");
+          var domainEl = document.getElementById("domain");
+          var domainTaglineEl = document.getElementById("domain-tagline");
+          var benefitsList = document.getElementById("benefits-list");
+          var ctaLabelEl = document.getElementById("cta-label");
+          var contactLabelEl = document.getElementById("contact-label");
+          var revealLabelEl = document.getElementById("reveal-label");
+          var emailObfuscatedEl = document.getElementById("email-obfuscated");
+
+          if (!headlineEl) return;
+
+          headlineEl.textContent = data.headline;
+          titleEl.textContent = data.title;
+          subtitleEl.textContent = data.subtitle;
+          domainEl.textContent = data.domain;
+          domainTaglineEl.textContent = data.domainTagline;
+
+          benefitsList.innerHTML = "";
+          data.benefits.forEach(function (text) {
+            var li = document.createElement("li");
+            var dot = document.createElement("span");
+            dot.className = "dot";
+            var span = document.createElement("span");
+            span.textContent = text;
+            li.appendChild(dot);
+            li.appendChild(span);
+            benefitsList.appendChild(li);
+          });
+
+          ctaLabelEl.textContent = data.ctaLabel;
+          contactLabelEl.textContent = data.contactLabel;
+          revealLabelEl.textContent = data.revealLabel;
+          emailObfuscatedEl.textContent =
+            emailConfig.user + " [at] " + emailConfig.domain;
+
+          currentLang = lang;
+        }
+
+        function setupLanguageSwitcher() {
+          var buttons = document.querySelectorAll(".lang-switch button");
+          buttons.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var lang = btn.getAttribute("data-lang");
+              buttons.forEach(function (b) {
+                b.classList.toggle("is-active", b === btn);
+              });
+              applyLanguage(lang);
+            });
+          });
+        }
+
+        function setupEmailReveal() {
+          var btn = document.getElementById("reveal-email-btn");
+          var link = document.getElementById("email-link");
+
+          if (!btn || !link) return;
+
+          btn.addEventListener("click", function () {
+            var address = emailConfig.user + "@" + emailConfig.domain;
+            link.textContent = address;
+            link.href = "mailto:" + address;
+            link.style.display = "inline-flex";
+            btn.style.display = "none";
+          });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+          setupLanguageSwitcher();
+          setupEmailReveal();
+          applyLanguage(currentLang);
         });
       })();
     </script>
